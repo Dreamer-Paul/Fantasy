@@ -27,7 +27,7 @@ $this->need('header.php');
             <p>没有找到结果 (QWQ)</p>
 <?php endif; ?>
         </section>
-        <?php $this->pageNav('', ''); ?>
+         <?php $this->pageNav('', '', 3, '...', array('wrapTag' => 'section', 'itemTag' => 'span')); ?>
     </div>
 </main>
 
