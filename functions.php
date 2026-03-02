@@ -3,26 +3,36 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 require_once("fantasy.php");
 
-function themeConfig($form) {
-
-    // 插件信息与更新检测
-    function paul_update($name, $version){
+if (!function_exists('fantasy_render_update_info')) {
+    function fantasy_render_update_info($name, $version){
         echo "<style>.paul-info{text-align:center; margin:1em 0;} .paul-info > *{margin:0 0 1rem} .buttons a{background:#467b96; color:#fff; border-radius:4px; padding:.5em .75em; display:inline-block}</style>";
         echo "<div class='paul-info'>";
-        echo "<h2>Fantasy 主题 (".$version.")</h2>";
+        echo "<h2>Fantasy 主题 (" . htmlspecialchars($version, ENT_QUOTES, 'UTF-8') . ")</h2>";
         echo "<p>By: <a href='https://github.com/Dreamer-Paul'>Dreamer-Paul</a></p>";
         echo "<p class='buttons'><a href='https://paugram.com/coding/fantasy-theme.html'>项目介绍</a>
               <a href='https://github.com/Dreamer-Paul/Fantasy/releases'>更新日志</a></p>";
 
-        $update = file_get_contents("https://api.paugram.com/update/?name=".$name."&current=".$version."&site=".$_SERVER['HTTP_HOST']);
-        $update = json_decode($update, true);
+        $host = isset($_SERVER['HTTP_HOST']) ? rawurlencode((string) $_SERVER['HTTP_HOST']) : '';
+        $url = "https://api.paugram.com/update/?name=" . rawurlencode((string) $name) . "&current=" . rawurlencode((string) $version);
+        if ($host !== '') {
+            $url .= "&site=" . $host;
+        }
 
-        if(isset($update['text'])){echo "<p>".$update['text']."</p>"; };
-        if(isset($update['message'])){echo "<p>".$update['message']."</p>"; };
+        $update = Fantasy::safe_get($url);
+        $update = is_string($update) ? json_decode($update, true) : array();
+        $update = is_array($update) ? $update : array();
+
+        if(isset($update['text']) && is_string($update['text'])){echo "<p>" . htmlspecialchars($update['text'], ENT_QUOTES, 'UTF-8') . "</p>";}
+        if(isset($update['message']) && is_string($update['message'])){echo "<p>" . htmlspecialchars($update['message'], ENT_QUOTES, 'UTF-8') . "</p>";}
 
         echo "</div>";
     }
-    paul_update("Fantasy", "1.3");
+}
+
+function themeConfig($form) {
+
+    // 插件信息与更新检测
+    fantasy_render_update_info("Fantasy", "1.3");
 
     // 自定义站点图标
     $favicon = new Typecho_Widget_Helper_Form_Element_Text('favicon', NULL, NULL, _t('站点图标'), _t('在这里填入一张 png 图片地址（<a>192x192px</a>），不填则使用默认图标'));
@@ -71,14 +81,16 @@ function themeConfig($form) {
 function themeInit($archive){
 
     // AJAX 头像
-    if(isset($_GET['action']) && $_GET['action'] == 'gravatar' && $_GET['email']){
+    $action = isset($_GET['action']) ? (string) $_GET['action'] : '';
+    $email = isset($_GET['email']) ? trim((string) $_GET['email']) : '';
+    if($action === 'gravatar' && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)){
         $host = 'https://secure.gravatar.com/avatar/';
-        $email = strtolower($_GET['email']);
+        $email = strtolower($email);
         $hash = md5($email);
 
         $reply = $host . $hash . '?d=robohash';
 
-        header("location: $reply");
-        die();
+        header("Location: $reply");
+        exit;
     }
 }

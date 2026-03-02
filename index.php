@@ -5,7 +5,7 @@
  *
  * @package Fantasy Theme
  * @author Dreamer-Paul
- * @version 1.3
+ * @version 1.3.1
  * @link https://paugram.com
  */
 
